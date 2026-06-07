@@ -21,8 +21,8 @@ authRouter.post("/signup", async(req, res) => {
         res.cookie("token", token, {
             expires: new Date(Date.now() + 8 * 3600000),
             httpOnly: true,
-            secure: true,
-            sameSite: "None",
+            secure: false,      // ✅ fixed
+            sameSite: "lax",    // ✅ fixed
         });
         
         res.json({message: "User Added Successfully!", data:savedUser })
@@ -47,8 +47,8 @@ authRouter.post("/login", async(req, res) => {
         res.cookie("token", token, {
             expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
             httpOnly: true,
-            secure: true,
-            sameSite: "None",
+            secure: false,      // ✅ fixed
+            sameSite: "lax",    // ✅ fixed
         });
         res.json(user)
     }
@@ -61,8 +61,8 @@ authRouter.post("/logout", async(req, res) => {
     res.cookie("token", null, {
         expires: new Date(Date.now()),
         httpOnly: true,
-        secure: true,
-        sameSite: "None",
+        secure: false,          // ✅ fixed
+        sameSite: "lax",        // ✅ fixed
     });
     res.send("logout successfull")
 });
