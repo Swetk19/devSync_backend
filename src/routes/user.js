@@ -48,43 +48,37 @@ userRouter.get("/user/connections", userAuth, async (req, res) => {
     }
 });
 
-// Get feed
-userRouter.get("/feed", userAuth, async (req, res) => {
+userRouter.get("/user/:userId", userAuth, async (req, res) => {
+    try {
+        const userId = req.params.userId;
+        const user = await User.findById(userId).select(USER_SAFE_DATA);
+        
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+        
+        res.json(user);
+    } catch (error) {
+        res.status(400).send("ERROR : " + error.message);
+    }
+});
+
+// Get all ignored users (for REWIND feature)
+userRouter.get("/user/requests/ignored", userAuth, async (req, res) => {
     try {
         const loggedInUser = req.user;
+        const ignoredRequests = await ConnectionRequest.find({
+            fromUserId: loggedInUser._id,
+            status: "ignored",
+        }).populate("toUserId", USER_SAFE_DATA);
 
-        const page = parseInt(req.query.page) || 1;
-        let limit = parseInt(req.query.limit) || 10;
-        limit = limit > 50 ? 50 : limit;
-        const skip = (page - 1) * limit;
+        // Rewind shows people YOU ignored, so fromUserId is you
+        const data = ignoredRequests.map((row) => ({
+            _id: row._id,
+            fromUserId: row.toUserId, // frontend expects fromUserId key
+        }));
 
-        const connectionRequests = await ConnectionRequest.find({
-            $or: [
-                { toUserId: loggedInUser._id },
-                { fromUserId: loggedInUser._id },
-            ],
-        }).select("fromUserId toUserId");
-
-        const hideUsersFromFeed = new Set();
-        connectionRequests.forEach((row) => {
-            if (row.fromUserId.toString() === loggedInUser._id.toString()) {
-                hideUsersFromFeed.add(row.toUserId.toString());
-            } else {
-                hideUsersFromFeed.add(row.fromUserId.toString());
-            }
-        });
-
-        const users = await User.find({
-            $and: [
-                { _id: { $ne: loggedInUser._id } },
-                { _id: { $nin: Array.from(hideUsersFromFeed) } },
-            ],
-        })
-            .select(USER_SAFE_DATA)
-            .skip(skip)
-            .limit(limit);
-
-        res.send(users);
+        res.json({ message: "Ignored requests fetched", data });
     } catch (error) {
         res.status(400).send("ERROR : " + error.message);
     }

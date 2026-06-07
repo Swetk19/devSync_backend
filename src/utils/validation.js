@@ -20,7 +20,10 @@ const validateEditProfileData = (req) => {
         "age",
         "about",
         "skills",
-        "photoUrl"
+        "photoUrl",
+        "githubUrl",    // ← added
+        "linkedinUrl",  // ← added
+        "twitterUrl",   // ← added
     ];
 
     const isEditAllowed = Object.keys(req.body).every((field) => allowedEditFields.includes(field));

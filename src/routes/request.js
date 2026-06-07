@@ -81,6 +81,31 @@ requestRouter.post("/request/review/:status/:requestId", userAuth, async (req, r
     catch(error){
         res.status(400).send("ERROR : " + error.message);
     }
-})
+});
+
+// REWIND: convert an ignored request to interested
+requestRouter.patch("/request/rewind/:requestId", userAuth, async (req, res) => {
+    try {
+        const loggedInUserId = req.user._id;
+        const { requestId } = req.params;
+
+        const connectionRequest = await ConnectionRequest.findOne({
+            _id: requestId,
+            fromUserId: loggedInUserId,
+            status: "ignored",
+        });
+
+        if (!connectionRequest) {
+            return res.status(404).json({ message: "Ignored request not found" });
+        }
+
+        connectionRequest.status = "interested";
+        const data = await connectionRequest.save();
+
+        res.json({ message: "Request updated to interested!", data });
+    } catch (error) {
+        res.status(400).send("ERROR : " + error.message);
+    }
+});
 
 module.exports = requestRouter;
