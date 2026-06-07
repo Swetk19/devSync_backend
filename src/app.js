@@ -3,11 +3,9 @@ require('dotenv').config();
 const connectDatabase = require("./config/database")
 const app = express();
 const cookieParser = require("cookie-parser")
-//const jwt = require("jsonwebtoken")
 const http = require("http")
 const feedRouter = require("./routes/feed");
 const aiCoachRouter = require("./routes/aiCoach");
-
 const authRouter = require("./routes/auth")
 const profileRouter = require("./routes/profile")
 const requestRouter = require("./routes/request")
@@ -17,9 +15,8 @@ const initializeSocket = require("./utils/socket");
 const chatRouter = require("./routes/chat")
 const passwordRouter = require("./routes/password");
 
-
 app.use(cors({
-  origin: "http://localhost:5173",
+  origin: process.env.ALLOWED_ORIGIN,  // ✅ dynamic origin
   credentials: true,
 }))
 app.use(cookieParser())
@@ -36,12 +33,11 @@ app.use("/api", passwordRouter);
 const server = http.createServer(app)
 initializeSocket(server)
 
-
 connectDatabase()
 .then(() => {
     console.log("Database connected successfully")
-    server.listen(process.env.PORT, () => {
-        console.log("server is successfully listening on port 3000")
+    server.listen(process.env.PORT || 3000, () => {  // ✅ fallback to 3000
+        console.log(`Server is listening on port ${process.env.PORT || 3000}`)
     })
 })
 .catch((err) => {
