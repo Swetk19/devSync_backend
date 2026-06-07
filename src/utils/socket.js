@@ -15,7 +15,7 @@ const initializeSocket = (server) => {
 
   const io = socket(server, {
     cors: {
-      origin: "http://localhost:5173",
+      origin: process.env.ALLOWED_ORIGIN, // ✅ fixed
       methods: ["GET", "POST"],
       credentials: true,
       allowedHeaders: ["Content-Type"],
@@ -55,7 +55,6 @@ const initializeSocket = (server) => {
   io.on("connection", (socket) => {
     const userId = socket.user._id.toString();
 
-    // Mark user as online
     onlineUsers.set(userId, socket.id);
     io.emit("onlineUsers", Array.from(onlineUsers.keys()));
 
@@ -85,7 +84,6 @@ const initializeSocket = (server) => {
       }
     });
 
-    // Mark user as offline on disconnect
     socket.on("disconnect", () => {
       onlineUsers.delete(userId);
       io.emit("onlineUsers", Array.from(onlineUsers.keys()));
